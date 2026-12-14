@@ -1,0 +1,47 @@
+{
+  "name": "sailor-stock-transfer",
+  "productName": "Sailor Stock Transfer",
+  "version": "1.0.0",
+  "description": "Build one product requirement from up to 30 outlet stock reports.",
+  "author": "Rangpur Team",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.sailor.stocktransfer",
+    "productName": "Sailor Stock Transfer",
+    "copyright": "Apps developed by Rangpur Team",
+    "files": [
+      "main.js",
+      "index.html",
+      "xlsx.full.min.js",
+      "jspdf.umd.min.js",
+      "jspdf.plugin.autotable.min.js",
+      "icon.png"
+    ],
+    "directories": { "output": "dist" },
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sailor Stock Transfer",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "artifactName": "Sailor-Stock-Transfer-Setup-${version}.exe"
+    }
+  }
+}

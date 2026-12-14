@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sailor Stock Transfer</title>
+<meta name="claude:search" content="A stock transfer tool for retail outlets. First choose how many source outlets to request from (1 to 30), then upload your own outlet's stock report and one Excel stock report per source outlet. It builds a product requirement list of items you lack, each barcode taken from the one source outlet with the most stock, with filters, search, and Excel and PDF export. Navy header with amber accents and English labels.">
+<style>
+:root{color-scheme:light;--ink:#14243b;--bg:#eef1f6;--card:#fff;--line:#dbe1ea;--acc:#c8861a;--ok:#1f8a5b;--mut:#66758a;--red:#d32f2f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI','IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.bn{font-family:'Hind Siliguri','IBM Plex Sans',sans-serif}
+header{background:linear-gradient(120deg,#0f2742,#1d4e7a);color:#fff;padding:26px 16px 58px;border-bottom:4px solid var(--acc)}
+.wrap{max-width:1100px;margin:auto}
+.hd{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:flex-start;gap:16px}.logo{flex:none;height:clamp(34px,6vw,52px);width:auto;margin-top:2px}
+@media(max-width:520px){.hd{flex-direction:column}.logo{align-self:flex-end}}
+header h1{margin:0;font-size:clamp(24px,4vw,32px);line-height:1.1}
+header p{margin:6px 0 0;color:#c9d8ea}
+main{max-width:1132px;margin:-40px auto 0;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 4px 14px rgba(15,39,66,.08)}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:8px;min-height:40px;padding:8px 14px;font:inherit;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.acc{background:var(--acc)}.btn.done{background:var(--ok)}.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:hover{filter:brightness(1.12)}.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #2f80ed;outline-offset:2px}
+.name{font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.small{color:var(--mut);font-size:13px}
+input[type=number],input[type=text]{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:16px;width:100%;min-height:40px;background:#fff;color:var(--ink)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.ctl label,.fl{font-size:13px;color:var(--mut);display:block}
+.step{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.step b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff}
+.step h2{margin:0;font-size:18px}
+/* step 1 */
+.pick{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 28px;align-items:center}
+.dial{display:flex;align-items:center;gap:10px}
+.dial button{width:48px;height:48px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:24px;cursor:pointer}
+.dial input{width:110px;text-align:center;font-size:44px;font-weight:700;border:0;border-bottom:3px solid var(--acc);border-radius:0;color:var(--ink);padding:0;-moz-appearance:textfield}
+.dial input::-webkit-inner-spin-button{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{min-width:48px;min-height:40px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:500;cursor:pointer;color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+@media(max-width:640px){.pick{grid-template-columns:minmax(0,1fr)}}
+/* step 2 */
+.mine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.srcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px;margin-top:12px}
+.up{border:2px solid var(--red);background:#fdecec;border-radius:12px;padding:10px;display:grid;gap:4px;align-content:start;position:relative}
+.up.next{animation:blink 1.1s ease-in-out infinite}
+.up.ok{border-color:var(--ok);background:#e6f6ee;animation:none}
+.up .btn{background:var(--red);min-height:36px;font-size:14px}
+.up.ok .btn{background:var(--ok)}
+.up .no{font-size:12px;font-weight:700;color:var(--red)}.up.ok .no{color:var(--ok)}
+.up .x{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:#fff;color:var(--mut);cursor:pointer;font-size:16px;line-height:1}
+.up .err{color:var(--red);font-size:12.5px}
+@keyframes blink{50%{background:#f6a5a5;border-color:#8e0000;box-shadow:0 0 14px rgba(211,47,47,.65)}}
+.bulk{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.pbar{height:8px;border-radius:5px;background:var(--line);overflow:hidden;flex:1 1 160px;max-width:300px}
+.pbar span{display:block;height:100%;background:var(--ok);transition:width .3s}
+/* filters */
+.ms{position:relative}
+.ms>button{width:100%;min-height:40px;text-align:left;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:7px 9px;font:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms>button:after{content:'▾';float:right;color:var(--mut)}
+.pn{display:none;position:absolute;z-index:20;left:0;right:0;top:100%;margin-top:3px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(20,36,59,.15);padding:8px;min-width:200px}
+.ms.open .pn{display:block}
+.pn .ls{max-height:210px;overflow:auto;margin-top:6px}
+.pn label{display:flex;gap:7px;align-items:center;padding:3px 2px;cursor:pointer;font-size:14px}
+/* table */
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px;max-height:70vh}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;white-space:nowrap}
+th{position:sticky;top:0;background:#1b3a5c;color:#fff;z-index:2}
+tbody tr:nth-child(even){background:#f5f7fa}
+tr.off{opacity:.45}
+td.src{font-weight:500;text-align:left}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.sum{margin-top:10px;border-top:3px solid #1b3a5c;padding-top:8px}
+.total{font-size:17px;font-weight:700}.total b{font-size:22px}.total span{font-weight:400;font-size:13px}
+.cats{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px;font-size:13px}
+.srcsum{display:grid;gap:4px;margin-top:10px}
+.sr{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:13px}
+.sr .t{height:14px;background:var(--line);border-radius:4px;overflow:hidden}.sr .t span{display:block;height:100%;background:var(--acc)}
+.sr .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sr b{text-align:right}
+footer{text-align:center;color:var(--mut);font-size:12.5px;padding:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+#sheet{display:none;background:#fff;color:#000}
+#sheet h2{font-size:15px;margin:0 0 4px;text-align:center}
+#sheet table{width:100%;font-size:11px;margin-top:5px}
+#sheet th,#sheet td{border:1px solid #777;padding:2px 4px;line-height:1.35;white-space:nowrap;position:static;background:none;color:#000}
+#sheet th{background:#e9eef5}
+#sheet tr{break-inside:avoid}
+@media print{html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*{display:none!important}body>#sheet{display:block!important}}
+@media(prefers-reduced-motion:reduce){.up.next{animation:none}*{transition:none!important}}
+</style></head><body>
+<header><div class="wrap hd"><img class="logo" alt="Sailor" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOIAAAB4CAYAAADv7S7yAAAW7ElEQVR42u1daZQc1XX+bnXPCC1oBGIXyAiQQRKL2U5iFksKW8ROMCQ2YDDBBoM5HLyw2IBCEgsvGAcMxiSxAxgwBw4Bn4MdiCFIQFgMZhGEzQiMAIEAgUb7zFTVlx91H/Nc7qWqpme6W32/c/p0T0/Xe7fuu9+99y31HmBoWRDHlQDg+R33OOHV7XbdLPkOkula8iGSa0iuILkq42slyV4meIrkziSFpFhrGDoStwElAHh22t6fWbjtjHee33TTcTmJ+BSL4xaSm2s5RsIRQGAqaMVICDkOiBcffNzGo/rW3SpxPLq7p2cgZzFx6r1OlYgBLANwmoh8XkSWkgxEhNYiRsSOxHzMLIkIly965YYNIVtSsGLF6p7SMFYZqS1cKiI/I9lFUkQkttYwInYkHsDM8mwsCJ/dYdeLJsTR4R9FIQVSHqHq15AsAaBFwpFF2VTQSinpcSXB7eHCaXsdOHrdun9aGUcDZQm6BjhinCiJSETS7MIiYmdiLhAIbo9f3OfArbr6+m6KYjKGyIj7AoMRsXMjIWTWzJkBSYnf/+DmDWJu3oc4po6cGoyIhhHAfMwszV6wIHzuk7tdNj6MZq1kFAYQI6ER0TBScIMzC6ftefTYMD6vNwrDERycMRgRDcTcYDYWhC/vd8B2o/r6fz4Qx3EkFgmNiIYR7Rfejkvl+blzu8OlH9zaFccb9YMMMq6cMRgRDQ3pF6J0PBDhpjt/ND6M917FOBTrFxoRDSPdL0S48JO7nzgu5pm9sfULjYiGEcVtQGk2FoTPfHrmzt0D4XVr4yiKLRJ2PMwLj2y/MACAZw46aGz36+/fWo7jMWuASKxfaBHRVDBSJJwb3A6IAFH59XevHReGM9YgDsUm7Q0WEUeuTyi4NIQAL+605z+OWtd30gpG1i80GBFHErOxIHx+330nd7278qfltX1zVsdxH4CAYFgvkBIQqf87gxHRUA1zgeCIPffcYOyq6LRgSe+VmwVlLJcYE0qlURn7lOgWwfthuGk5HrB+pBHRUISElwLx0WuCKaWB/m2iKLpscRz1l3KMkMYAugEAsjLcuqsfS02vBkNbgeSTuv9MlGGPmgF9/5Jeaw7aIuJ6RghA5s+cWZo1hDLmL0j6maZNI6KhIAQgFhiJDLVh84gGgxHRYDAYEQ2Gdu8jejtAV5rfasnt+FTmivICgG0haO3QYC5k5kE5Z4WBRlGKSOQrr8rvSypc3IzNalVBgcoQqVKY5f5UZjZIhqGuJ/X13a7Ea3Y7lDD0xfVOdr9da3LB+11NDpRz3AS1oNj7fmMAGwEYp4qLAKwA8JGI9PrGkypjuBs+SByrRCqT+36MyjsBbq4cWAegV2Vem7q/IcusDdeRo6Y12mGctkMPgC79eg2A5QA+FJGBVDuUfRIUbIeokU5Fyws9+TYBMBHAKL3XXgDLRGSl97tAZYlzEVEv/JjxJHcCcBCA/QBMBzAJwFjPqJ1hryL5JoCFAOYDuE9E3kqVyeHyvJ68EwDMBPBXAPYAsK0awGivfxyrEXxI8nUAvwfwPwAeEpEVHiFzeWbdsp4kp2j9K9VjBsi/f+g6AL9ul6iYNjg90GaWvnYHMFlJONqLUqG2w3skXwHwOIAHADymxATJUhEdkBwF4CgAGwBYPYQM5TERWQwgUts6EsChAD4FYCsNSOK12XKSfwDwIIC7ROTJ3Pehxuc+H0XyHpJ9GVZpxBW+W6EnDO1TqfxGNr5+nk7yapJLhnAi0pskryA5tVIdWYhIMiC5MckrOTSsIjk21R+pV39TVtak7OYvSd5A8sMh3PsLJC90p1MVaIeAZJnk35B8f4jtcCjJEslvkfxjget/TfJTme3f/Yjk7iR/W6HRQq/xqIperOfrpX8Xpq7/BclJjSSjJ28PyR+SXOvVF3my+Ea5hOQ73t+hd19RigTzNK0tLDPJWSRf0TL7vbpqvfr1/U2v/pYlotcOU9TxMqVfd08OK/Xe3k3Zibtv36m/S/JcR8Ii7UByPMmfpeTJ0w7fJvlgDT1GqYAUe+W7e1lL8rS69+Ap8ww96NI30jhV4SMk55DcnORYkpNI/h3JF1O/i1PXLyE5Z6je17+e5F7qPX3jir36nSxXktxVSTuB5B4kr6uiSN/ZPE1yRhGZPRknkvxVSp4s2cWSViaiRn9nNyeSXFal3Z0s95I8Qu1lnLbDdJJf85xjnHKkDvNJbp9XzlSk/iLJ1Vp2XDA63kvyTL2P0/Rg2Hr69u/jjKpk9JR5WcqTscLfD2ruXamciUrGSgbnC/P3DfLAf+1F44EKynUyX1CjrLlV7tcn5DKS+xfxyCS79X1OlXrakogpEs6r0s6+HN+rU94Ukq9WsB2/HZaS3K+ArIEXUV/NoR+/Ld4meVQVPdyVoW0jLzvb589syfPa82oYtK+QXZyBueOd9TVKvz+kxo1G3vcnFTRsp9D9SK6roQBXzzPuPjXPd/KWvL9fqCGzK7vXy/Pz9FVcHcetL0TU+3F2c1UGR/h4qt/m203g2c5namQNA16XYVYe23G6U5t9LYd+XOR83ovGJc+WnJOdrJE2rhNpnT6e1bMog3RkOdXL0eMaBTxSzRBTBv5qHTK6/HmfnAoNtI4tvFQmrGNkF1QzMs+YLqnizdP3v0jTqSAHMZyOj12PiFhOZVD9dfR2gk/eOnp6pIaeQq+PuVtWp+gRsZSTiK6+Y7xR2Gpy35exfd3/PwsAgRua16mJq3UOpFxr5QOAx7xJ2krzZm4K4QlviiANN8FbBnATyQ2T+8hkaKL1/ATAFjr0XY3ETsYnayxAcPX+LnVNGiWtazsAl+vwfEcuE9Qh+JDk3wK4AMBAlekwqt4GADyi7VZrXla0LR6o0V4ltdNxAG4nOT6PkxrabTPw50QryP1UDbkr6eY0Z3BuTu8qnddBhhUIi+vMqbnrF9cpJ1DDngLgkiyG7eZgSB4E4BjPcdSqgwCW1CKi3s+SOkR0c68RgFNJ7qWylDqMhIEa5RYArlFi1Vu58p6+6hqptsVrdWzROcWpAL47Uk6x1uIOlfutjEW5QLQvyW0CEYlJHqAT9VHGyc4VGStbmeE3JW3Is0huq4Yd1PEiAHBhBq/j/h8B6MsgyxoMroJhnXIFwPnoTIga5EW6mqQWCehNcPdnjBJAssomi+1EAL5McpcWcYqrsupQ9TYOwP5OeV9VBTRjsa0TaLQL09UalaRzHNMBfMZrjJGGq/NQkltncB7rVTTU+50M4Ite6pmlnfMgylimq/+8dlSnvu8dqEIP1JtqljdxRnwcya4ajeB+d6TnDdEk5xEBGAPgkAzp7PoEd5+f0/uP0Nydyp3NHk1yC3US7bLjnZNzWgDgAA2PcRMV6vpxUwHM0DWalQzb5eczC3rZRnszIlk/2UmIPWdINP+4APEGbg5oYpY0FGwdANg/xyjPcMJ51r0qRRhdRB3r0PFOLUBE19neWT1wtL4z0OsabA5gV73/VsgEnFOc2W59bX2fECB5iqLZRu1jeh2hN0UyZdFsmV3dWwEYr1F8fd8E2N3fDhqB2CJ24x40npajf9lK6A4AbNkiRPQNu1aEnojkcZZWcR49AMa3mDMb7jaalEpTW0WuLUl2taFTZIDBucNWwYQqRHSKHdciqbRDuQV12Kw2ajYRx+FPn41tGwQtpExkjCpdLWYEnYhuU0Hjidh2YwbWbNYGRkSDwWBENBiMiJaaGAwtRcQNTHUGQ/OJ2GOqMxiaT8QtTXUGQ+NQ7Un8anC/3T5jX5FIlhtlWaHvliXFGcuMM9bfEetADS2DPDb/sX3m3T3t48c2dCnRQIa+ZAnZVsO734zL4DyylumXbSPEhpFAdwH77CkjeXI6TypLJFvXTwOw0K3Ir8B0AHgJyd4j/RkEi5Vkv6vhPQDgAwD3q8cJsnocDD45bSO+huGKhADwBpIjGwYy2Lyzz+VlAB8C2AbZV9K7PWLmIDnbIkink25ffxG5GcDNRe4qTW73t4gsRPIgMwqWa0Q0NByezd8D4J4ifcS3AOyWMyoCwIkkL6/Vp6txDl4uEg53mQZDw8JiQfssA3gZwGE5Uja3ndzOAI4UkTtJlkUkrBJ9GhqBhqNMg6HZ9hlgcB/GvKOnBHCZ7nLcCQ/FGgzDhgDJOXRrkW9U0fULdwTwfc2Py6ZOg6E4ERcBeAaD8x9Z4TZ4PYfkl0VkQHdgMxgMeYmoOe1dXrqJnGSMAFxH8mQlo0VGg6FARASAXyLZ5bqUk4zipanXa2QMjYwGQ04i6lkSbwK4AcWWg7nh2lgj45lKxpZIU/XEJneEljtGK/BOlBIMHiBiA06GpkVEN+L5z0jOGyiyj414JL6G5Fea2Wd05+8ByfyhiEQiEuor0u9iEaG+Ik3R+8wkDM1AWTeMLYnIEpLnaGQcwOAmTXnT1AjAT0hCRK6tNsc4TAQsAYh18j7W7yYj2ZB4RyTHqW2GZBeyDb1U3PWPR2NwWZJFR8PIEVGjRqRkvJHk3kgOpWkEGbtE5KrhJqNLK90yI5K7AzgWybkU05Gc0WAwtDYRFS4ynk2yB8BJDSDjlSRHicgPhouM3qJzkjwQwDcAHJyKaLH3KsOexDC0KhF1d+RYDfsLJAngC0jmCssFyRgC+D7JWER+2GgyeoeWbgzgSgAnev8OMXg+ReDd7wCA/0aykOEDLzWNNW292OsnW3pqGPGI6MjooszJJNcCOH0IkdFN+l+uh8hc3igyeiScBuBO7QO6h4VL6Wiv5HoAwNki8n9VytwUwLctYhqaSsQUGUsickYSGHH6ECKjm/T/gZb5PR3RjIo+kuQdlrk9gPuQnJdRzVm45xZ/D2COiPTpoI4f7dxc6MZmEoZmoKLnV4K4PuMZAK5TEhaJZH6f8bsk52pELBVZKO6uITkawB1KwrBGxHZTK99QEnalpjNCAO7dttQwtA4Rq5Dxpw0gYwjgH0heMgQyusGZbyF5jnKgRqR2KekiAA9rXaE1u6FtiFiBjF8BcMUQyej6jJcWIaOXkm4N4FwMjoJWvUTfn9O6AntC39B2RKxAxq8PFxlzynsagLGof9y4I937Xv0GQ/sRsQoZf9RAMl6QY6F4pAMtn1WSZR3dtChoaH8iViDj11KRkUMg42UkD1cyluqkpQQwFcmStVzyGwzrBRGrRMbvKBmLjDa6ARwC+DeSExO+Magj6x5KYtsMytCZRKxAxouQPLVRNDK6aY0tAFyso6H1+nE7Wrpp6HgipshYFpGLPTIWiYwuun2J5NY6KlpLrknWbAYj4p+SMapAxrwDOG6d5xgAp9SQy0VAO4nKYESsQ8bvDIGMBHC8DtjUiqxjvGsMBiNiBTJehOTB4rxpqhstnQFgJ13vGtT5rcFgRKxCxgDAWUiWlP3ZmRh14BZn79NI2QyGjiGiR8ZARFYjeTi3aOq4pzWLwYg4NDKGOvF+F4AnMDg9kbWfCAxOT9g8oaFziOhtLZjnJRnIfV1eHuv7FjpHGdt5GoZOQXkYjitzEfA3SA4HHYds2064/2+EZGR0pTWPoWOISHISso9EuoXWy0RkVbW+om6L8Q7JpwHsr2lm1jpGIzny24ho6BwiAngEyaZJWaKW2y7jDAA31Nh/xi3ofkKJmGc5WheAUV6UtKVsho4g4hiNQFngnnjPunfNC6ZigyEbESONOlkiYpQxSrn/v63vNidoMNQhon/4SpYBlTwjmR9mLNdg6GgMV6RyEbHPiGgwNI+IBoPBiGgwGBENBoMR0WAwIhoMhoJEbMURTRtlNXQcEVttCVkEoF8/00jakljbonLFaNMlkQGA3haTaRWA1TX+b4fINA/OyJe1mFN0cvVicO667Yj4Ro3o0wxlLgWwWp/gqCTTmhaRt5OJ+EaLjTE4uRa77Tjb7bAhd4BnKxi2ey7yZbftRpWUdLXxoekG/yqAd9E6T8e4tdJPt5iDyEXE37aY8P9bJ+1ZanxoDvRZ05I+i/q4Gn/UInYsAO5v12wpUMN/NRWVmgH3DOO9dWR53SjRXD7q+23I/xDAcGVSAmAxgIdbwI6LEVFE1gG4EYM7bjcDzqs+JCIva44fV0mLXmjX9GM9QaR7Cf0KwJvIv21m3jQ4KxF/LiJr9WH19ouIqtR/BbAc2aczsm57kcdbCpKj3qpd5xr7OSSPV7Xi1EtHpKcASrpt5rxhdOCjMpIwQHIQ7TVqy1E76jXQqLgUwMUYPOe+HiZmJGBPhlQhUmLPF5G73fHcNfonH2kKwhwGMCGjl7U5yuxRMQDw79pXrLWzu9Pphhg8LiFLG2yaoc3cptTnicgHaOOj2d2Z9CUA1yAZuOnKQMYd6ylTvdP2dYjodgVYC+DMDNsnuv/fnJE0Ln2dWs8hqA76jGOZoyJ0v6JTkGz0VS1FdSOrmwCYrG2cpe1m1Pn/gNrqbSJyvTrpqF11GqQM9CQAr6H6QTLu97P0qG1WIY+bAzyoTh/AebTTReRFdQxxxv7JK6i/gbEzgmkkt1UHUUoRMNBUKwKw3TD2edY3MrozMl8C8HlP33GVyCUA5qhdlKs4Q1GbKgE4uMZYgCPhEwBO1TZs6zYLPA8nmqIeBmBJFTI6w98WwClqvGWSZZIlfXWLyADJqQCOUiKUKuT2rkHOF5FfaCc7yuCJAxHpA/BNr+FZg4gRks2xvqkkpyeriEis8h6BZCTQXZcrTa1zpqMfdYukTvSyjHp1iMpSqJ5ax6dXaA93+NDdAE7w+myV7IYAziG5iYj0k+xK2U3Zc4hnaTYVpYhILbsLyZzh4dpXRdaU1IvIw66f4sNUWgnJqSQXMkFIMuIgYv17JcnDqpSzNckn9Pfpawe8z1/V35cLyvljLatPy6uE2JPh6yS7U2XtRPLaGtezRrnu/nbQsrpqkKNbPx/v6TVrHUudjmrpyjcSks9W0H81uDY5Xa/tzrPLuifbISqrK9Ov231+1OmrSlknk+zX3/tt4uvrbpIbZXWAaTn18xs59OPqPlavHTXsu9B7Rj6e5PUpRYaqHF9B/0nyTJLHkPwcyStIvlfBWAe8a14heWDaeHLIKC6ikbwxZVBxHaN+ieQtem8Pk1zj/WYZybXePdZ7OSf1GMndPNkk5YHd58NIvuZdl7WOkOQdJDerpjOv3SaQ/A815jBjHa5tF5M8ppLsOci4HcnfpIw4TDnEFSRvIHk6yaNJHkvyQpILKjhQ327WkLwoTxaS/i3JTUj+UsvNq59FfvDJU39RMgbe5yNIPlnBqAfqePX+Ct5mOcl5JHuKRMIKZBT9fKESyJfPGXtUpVHTuInkpzNGqmr3e24V+caQ/BcOHe+QPLwCwcWLSK83oJ5rSI4tQEY/Ip9A8vkKdtOfITqHFa67jeQulZxdDvmOJPl2A/Tz4yL6KTRc73Jp7zCYQ3UwZzaSncGzoh/AswDuAHCziLzlGm2oo1wpGacBOBvAkQAmZSxiBYAFAK4Vkf/S4wee1D4tc+jQTcGMAXALgPORPAlA7U9frXrr1d/n7cOJ9o1GaT9snpbp+mJl7VddCKBbR6FLBWzB9bd7AMzXMv+Ysw8WAKBON3UBOFwHc2Z6UxJZ+8UvITlD5WYRebqI3ag8XQDORXJcYABgXQP0s0DtbVEe/RSeN0vfuKZHf6Gv6Wpo470BjnUA3gPwBwBPAXhURJ5JpTBRI+d7fBlJTkSyzf++AHYGsA2S8zTcINFHOuL6GID7dbT249FTJHOORTvzMZJDdN5xgwgkN9aG68XQTjt2hiCq7zfccQeq00/oNEKU05FUm5/rAdArIh/WeBImj91sDmBvtZtpAKbofbh1on1IHq9apI77UQBP6cDcx1lakUOT1CF8wnOOQYP0s0JElhXRTxr/D/L6dsBdlCWmAAAAAElFTkSuQmCC"><div><h1>Stock Transfer Tool</h1><p>Compare your outlet with up to 30 source outlets and build one product requirement.</p></div></div></header>
+<main>
+
+<div class="card">
+ <div class="step"><b>1</b><h2>How many source outlets?</h2></div>
+ <div class="pick">
+  <div class="dial">
+   <button type="button" id="minus" aria-label="Decrease">−</button>
+   <input type="number" id="count" min="1" max="30" value="25" aria-label="Number of source outlets">
+   <button type="button" id="plus" aria-label="Increase">+</button>
+  </div>
+  <div>
+   <div class="chips" id="chips"></div>
+   <input type="range" id="range" min="1" max="30" value="25" aria-label="Number of source outlets slider">
+  </div>
+ </div>
+ <div class="bar" style="margin-top:12px">
+  <span class="small bn" id="cnttxt"></span>
+  <button class="btn acc" id="go">Show upload slots →</button>
+ </div>
+</div>
+
+<div id="step2" hidden>
+<div class="card">
+ <div class="step"><b>2</b><h2>Upload stock reports</h2></div>
+ <div class="up mine" id="u0">
+  <div><div class="small">My Outlet</div><div class="name" id="n0">—</div><div class="err" id="e0"></div></div>
+  <label class="btn" id="b0">Upload Stock Report<input type="file" id="f0" accept=".xls,.xlsx,.csv" hidden></label>
+ </div>
+ <div class="srcs" id="srcs"></div>
+ <div class="bulk">
+  <div style="display:flex;gap:10px;align-items:center;flex:1 1 300px">
+   <span class="small" id="uptxt"></span><div class="pbar"><span id="upbar"></span></div>
+  </div>
+  <label class="btn ghost">Upload many at once<input type="file" id="fm" accept=".xls,.xlsx,.csv" multiple hidden></label>
+ </div>
+ <p class="small" style="margin:8px 0 0">Select many files at once to fill the empty slots in order. Files are read in your browser and never sent anywhere.</p>
+</div>
+
+<div class="card">
+ <div class="step"><b>3</b><h2>Filters</h2></div>
+ <div class="ctl" id="filters"></div>
+ <div class="ctl" style="margin-top:10px">
+  <div><label for="keep">Minimum left at source (pcs)</label><input type="number" id="keep" value="1" min="0"></div>
+  <div><label for="max">Maximum per item (pcs)</label><input type="number" id="max" value="3" min="1"></div>
+  <div><label for="q">Search</label><input type="text" id="q" placeholder="Barcode / Style / Color"></div>
+ </div>
+ <p class="small" style="margin:8px 0 0">Each barcode you have 0 of is requested from one outlet only: the one with the most stock.</p>
+</div>
+
+<div class="card"><div class="bar"><div><b>Product Requirement</b> <span class="small" id="cnt"></span></div><div><button class="btn" id="pr">Print</button> <button class="btn" id="pdf">PDF</button> <button class="btn acc" id="xls">Excel</button></div></div>
+ <div class="tw"><table><thead><tr><th><input type="checkbox" id="all" checked aria-label="Select all"></th><th>Source Outlet</th><th>Barcode</th><th>Gender</th><th>Master Category</th><th>Category</th><th>Style</th><th>Color</th><th>Size</th><th>Season</th><th>My Stock</th><th>Their Stock</th><th>Request Qty</th></tr></thead><tbody id="tb"></tbody></table>
+ <div class="empty" id="empty">Upload My Outlet and at least one source outlet report to see the requirement here.</div></div>
+ <div id="total"></div></div>
+</div>
+
+</main>
+<footer>Apps developed by Rangpur Team</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="xlsx.full.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script src="jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const MAX=30,KEY='stockTransferMulti.v1';
+let count=25,built=false,rows=[];
+const S=Array.from({length:MAX},()=>null); // source outlets
+let MY=null;
+const num=v=>parseFloat(String(v??'').replace(/,/g,''))||0;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bn=n=>String(n);
+const F=[{k:'src',l:'Source Outlet'},{k:'gender',l:'Gender'},{k:'master',l:'Master Category'},{k:'cat',l:'Category'},{k:'season',l:'Season'},{k:'style',l:'Style'},{k:'color',l:'Color'}];
+const sel={};F.forEach(f=>sel[f.k]=new Set());
+const fi=(h,re,ex)=>h.findIndex(x=>re.test(x)&&!(ex&&ex.test(x)));
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');if(s.count)count=s.count;if(s.keep!=null)$('keep').value=s.keep;if(s.max)$('max').value=s.max}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({count,keep:$('keep').value,max:$('max').value}))}catch(e){}};
+
+/* ---------- parse (same rules as the original tool) ---------- */
+function parse(buf,fname){
+ const wb=XLSX.read(new Uint8Array(buf),{type:'array'});
+ let a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+ const name=String((a[0]||[])[1]||'').trim()||fname.replace(/\.(xlsx|xls|csv)$/i,'')||'Unknown Outlet';
+ a=a.slice(0,Math.max(0,a.length-2));
+ const hi=a.findIndex((r,i)=>i<20&&r.filter(c=>/barcode|style|colou?r|size|stock|qty|rcv/i.test(String(c))).length>=3);
+ if(hi<0)throw new Error('Header row not found');
+ const h=a[hi].map(x=>String(x).trim());
+ const rc=/rcv|receiv/i;
+ const c={bar:fi(h,/barcode|bar code|ean/i),style:fi(h,/style/i),color:fi(h,/colou?r/i),size:fi(h,/size/i),rcv:fi(h,rc),
+  gender:fi(h,/gender/i),master:fi(h,/master/i),cat:fi(h,/categ/i,/master/i),season:fi(h,/season|^a02$/i)};
+ c.stock=fi(h,/closing|stock|balance|on.?hand/i,rc);
+ if(c.stock<0)c.stock=fi(h,/qty|quantity/i,rc);
+ if(c.stock<0)throw new Error('Stock column not found');
+ const g=(r,i)=>i>=0?String(r[i]).trim():'';
+ const m=new Map();
+ for(const r of a.slice(hi+1)){
+  const bar=g(r,c.bar),st=g(r,c.style),co=g(r,c.color),sz=g(r,c.size);
+  const key=bar||[st,co,sz].join('|');
+  if(!key.replace(/\|/g,''))continue;
+  const o=m.get(key)||{key,bar,style:st,color:co,size:sz,gender:g(r,c.gender),master:g(r,c.master),cat:g(r,c.cat),season:g(r,c.season),stock:0,rcv:0};
+  o.stock+=num(r[c.stock]);if(c.rcv>=0)o.rcv+=num(r[c.rcv]);
+  m.set(key,o);
+ }
+ return {name,m,file:fname};
+}
+function load(f,done){
+ if(!/\.(xlsx|xls|csv)$/i.test(f.name)){done({err:'Only .xlsx, .xls or .csv',file:f.name});return}
+ if(!window.XLSX){done({err:'Excel reader did not load, refresh the page',file:f.name});return}
+ const rd=new FileReader();
+ rd.onload=()=>{try{done(parse(rd.result,f.name))}catch(err){done({err:err.message,file:f.name})}};
+ rd.readAsArrayBuffer(f);
+}
+
+/* ---------- step 1 ---------- */
+function setCount(v){
+ v=Math.max(1,Math.min(MAX,parseInt(v)||1));count=v;
+ $('count').value=v;$('range').value=v;
+ $('chips').innerHTML=[5,10,15,20,25,30].map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===v}">${c}</button>`).join('');
+ $('cnttxt').textContent=`${v} source outlet upload slot${v==1?'':'s'} will be created.`;
+ save();if(built){drawSlots();calc()}
+}
+$('minus').onclick=()=>setCount(count-1);
+$('plus').onclick=()=>setCount(count+1);
+$('count').addEventListener('input',e=>{if(e.target.value)setCount(e.target.value)});
+$('range').addEventListener('input',e=>setCount(e.target.value));
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b)setCount(b.dataset.c)};
+$('go').onclick=()=>{built=true;$('step2').hidden=false;$('go').textContent='Update slots ✓';drawSlots();calc();$('step2').scrollIntoView({behavior:'smooth'})};
+
+/* ---------- step 2 ---------- */
+function drawSlots(){
+ const firstEmpty=!MY?-1:S.slice(0,count).findIndex(s=>!s||s.err);
+ $('u0').className='up mine'+(MY&&!MY.err?' ok':' next');
+ $('n0').textContent=MY&&!MY.err?MY.name:'—';
+ $('e0').textContent=MY&&MY.err?MY.file+': '+MY.err:'';
+ $('b0').firstChild.textContent=MY&&!MY.err?'✓ Uploaded':'Upload Stock Report';
+ $('b0').className='btn'+(MY&&!MY.err?' done':'');
+ $('srcs').innerHTML=S.slice(0,count).map((s,i)=>{const ok=s&&!s.err;return `<div class="up ${ok?'ok':''} ${i===firstEmpty?'next':''}">
+  <span class="no">Source ${i+1}</span>
+  <div class="name" style="font-size:15px">${ok?esc(s.name):'—'}</div>
+  ${ok?`<span class="small">${s.m.size} items</span><button type="button" class="x" data-x="${i}" aria-label="Remove source ${i+1}">×</button>`:''}
+  ${s&&s.err?`<span class="err">${esc(s.file)}: ${esc(s.err)}</span>`:''}
+  <label class="btn">${ok?'✓ Uploaded':'Upload'}<input type="file" data-f="${i}" accept=".xls,.xlsx,.csv" hidden></label></div>`}).join('');
+ const n=S.slice(0,count).filter(s=>s&&!s.err).length+(MY&&!MY.err?1:0);
+ $('uptxt').textContent=`${n} / ${count+1} uploaded`;
+ $('upbar').style.width=(n/(count+1)*100)+'%';
+}
+$('f0').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;load(f,d=>{MY=d;drawSlots();calc()});e.target.value=''});
+$('srcs').addEventListener('change',e=>{const i=e.target.dataset.f;if(i===undefined||!e.target.files[0])return;load(e.target.files[0],d=>{S[+i]=d;drawSlots();calc()})});
+$('srcs').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){S[+b.dataset.x]=null;drawSlots();calc()}});
+$('fm').addEventListener('change',e=>{
+ const fs=[...e.target.files];e.target.value='';
+ const empty=S.map((s,i)=>i).filter(i=>i<count&&(!S[i]||S[i].err));
+ if(fs.length>empty.length)toast(`Only ${empty.length} empty slot(s) — increase the outlet number for the rest.`);
+ fs.slice(0,empty.length).forEach((f,k)=>load(f,d=>{S[empty[k]]=d;drawSlots();calc()}));
+});
+['keep','max'].forEach(i=>$(i).addEventListener('input',()=>{save();calc()}));
+$('q').addEventListener('input',draw);
+$('all').addEventListener('change',e=>{vis().forEach(r=>r.on=e.target.checked);draw()});
+
+/* ---------- multi-select filters ---------- */
+const passes=(r,ex)=>F.every(f=>f.k===ex||!sel[f.k].size||sel[f.k].has(r[f.k]));
+const optsOf=k=>[...new Set(rows.filter(r=>passes(r,k)).map(r=>r[k]).filter(v=>v!==''))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+F.forEach(f=>{
+ const d=document.createElement('div');d.className='ms';d.id='ms_'+f.k;
+ d.innerHTML=`<span class="fl">${f.l}</span><button type="button"></button><div class="pn"><input type="text" placeholder="Search..." aria-label="Search ${f.l}"><div class="ls"></div></div>`;
+ $('filters').appendChild(d);
+ d.querySelector('button').onclick=()=>{const o=d.classList.contains('open');document.querySelectorAll('.ms.open').forEach(x=>x.classList.remove('open'));if(!o){d.classList.add('open');d.querySelector('input').focus()}};
+ d.querySelector('input').oninput=()=>list(f.k);
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.ms'))document.querySelectorAll('.ms.open').forEach(x=>x.classList.remove('open'))});
+function list(k){
+ const d=$('ms_'+k),t=d.querySelector('input').value.trim().toLowerCase(),ls=d.querySelector('.ls');
+ const o=optsOf(k).filter(v=>v.toLowerCase().includes(t));
+ ls.innerHTML=`<label><input type="checkbox" data-all ${sel[k].size?'':'checked'}> <b>All</b></label>`+o.map(v=>`<label><input type="checkbox" data-v="${esc(v)}" ${sel[k].has(v)?'checked':''}> ${esc(v)}</label>`).join('');
+ ls.querySelectorAll('input').forEach(c=>c.onchange=()=>{
+  if(c.hasAttribute('data-all'))sel[k].clear();else{c.checked?sel[k].add(c.dataset.v):sel[k].delete(c.dataset.v)}
+  draw();
+ });
+ const b=d.querySelector('button'),n=sel[k].size;
+ b.textContent=n?(n==1?[...sel[k]][0]:n+' selected'):'All';
+}
+
+/* ---------- requirement across all sources ---------- */
+function calc(){
+ const src=S.slice(0,count).map((s,i)=>({s,i})).filter(o=>o.s&&!o.s.err);
+ rows=[];
+ if(MY&&!MY.err&&src.length){
+  const keep=num($('keep').value),max=Math.max(1,num($('max').value));
+  const keys=new Map();
+  src.forEach(({s,i})=>{for(const o of s.m.values()){const avail=o.stock-keep;if(avail<=0)continue;(keys.get(o.key)||keys.set(o.key,[]).get(o.key)).push({o,i,name:s.name,avail})}});
+  for(const [key,cands] of keys){
+   const mine=MY.m.get(key);
+   if(mine&&mine.stock>0)continue;
+   cands.sort((a,b)=>b.avail-a.avail||a.i-b.i);
+   const c=cands[0]; // one barcode comes from one outlet only: the one with the most stock
+   rows.push({...c.o,src:c.name,si:c.i,my:mine?mine.stock:null,qty:Math.min(c.avail,max),on:true});
+  }
+  rows.sort((a,b)=>a.si-b.si||(a.style+a.color+a.size).localeCompare(b.style+b.color+b.size,undefined,{numeric:true}));
+ }
+ const names=new Set(rows.map(r=>r.src));[...sel.src].forEach(v=>{if(!names.has(v))sel.src.delete(v)});
+ draw();
+}
+function vis(){
+ const q=$('q').value.trim().toLowerCase();
+ return rows.filter(r=>passes(r)&&(!q||(r.bar+' '+r.style+' '+r.color).toLowerCase().includes(q)));
+}
+function draw(){
+ F.forEach(f=>list(f.k));
+ const v=vis();
+ $('empty').hidden=rows.length>0;
+ if(!rows.length&&MY&&!MY.err&&S.some(s=>s&&!s.err))$('empty').textContent='No items to request with these settings.';
+ $('tb').innerHTML=v.map(r=>`<tr class="${r.on?'':'off'}"><td><input type="checkbox" data-i="${rows.indexOf(r)}" ${r.on?'checked':''} aria-label="Select"></td><td class="src">${esc(r.src)}</td><td>${esc(r.bar)}</td><td>${esc(r.gender)}</td><td>${esc(r.master)}</td><td>${esc(r.cat)}</td><td>${esc(r.style)}</td><td>${esc(r.color)}</td><td>${esc(r.size)}</td><td>${esc(r.season)}</td><td>${r.my===null?'—':r.my}</td><td>${r.stock}</td><td><b>${r.qty}</b></td></tr>`).join('');
+ sms();
+}
+$('tb').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!==undefined){rows[+i].on=e.target.checked;e.target.closest('tr').classList.toggle('off',!e.target.checked);sms()}});
+function sms(){
+ const v=vis(),on=v.filter(r=>r.on);
+ $('total').innerHTML=rows.length?summary(on,true):'';
+ $('cnt').textContent=rows.length?'('+v.length+' lines, selected '+on.length+')':'';
+ ['pr','pdf','xls'].forEach(b=>$(b).disabled=!on.length);
+}
+const sel_=()=>vis().filter(r=>r.on);
+function bySrc(list){const m=new Map();list.forEach(r=>{const o=m.get(r.src)||[0,0];o[0]++;o[1]+=r.qty;m.set(r.src,o)});return [...m]}
+function summary(list,bars){
+ const by=new Map();list.forEach(r=>{const k=r.cat||'Uncategorized',o=by.get(k)||[0,0];o[0]++;o[1]+=r.qty;by.set(k,o)});
+ const pcs=list.reduce((t,r)=>t+r.qty,0),bs=bySrc(list),mx=Math.max(1,...bs.map(b=>b[1][1]));
+ return `<div class="sum"><div class="total">Total requirement: <b>${pcs}</b> pcs <span>(${list.length} items from ${bs.length} outlet${bs.length==1?'':'s'})</span></div>
+ <div class="cats">${[...by].map(([k,o])=>`<span>${esc(k)}: <b>${o[1]}</b> pcs</span>`).join('')}</div>
+ ${bars?`<div class="srcsum">${bs.map(([k,o])=>`<div class="sr"><span class="l" title="${esc(k)}">${esc(k)}</span><span class="t"><span style="width:${o[1]/mx*100}%"></span></span><b>${o[1]} pcs</b></div>`).join('')}</div>`
+ :`<div class="cats">${bs.map(([k,o])=>`<span>${esc(k)}: <b>${o[1]}</b> pcs</span>`).join('')}</div>`}</div>`;
+}
+
+/* ---------- export ---------- */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function head(){const n=new Set(sel_().map(r=>r.src)).size;return (MY&&!MY.err?MY.name:'')+' ← '+n+' source outlet'+(n==1?'':'s')+' | Product Requirement | '+new Date().toLocaleDateString('en-GB')}
+const HD=['SL','Source Outlet','Barcode','Gender','Master Category','Category','Style','Color','Size','Season','My Stock','Their Stock','Request Qty'];
+const line=(r,n)=>[n+1,r.src,r.bar,r.gender,r.master,r.cat,r.style,r.color,r.size,r.season,r.my===null?'—':r.my,r.stock,r.qty];
+let dl=null;
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();
+async function saveFile(name,data,type){
+ if(dl){
+  try{await dl.save({filename:name,data});toast('Saved: '+name)}
+  catch(e){if(e&&e.code!=='declined')toast('Could not save the file here ('+(e&&e.code||'error')+').')}
+  return;
+ }
+ const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+function xls(){
+ const r=sel_();if(!r.length){toast('No items selected');return}
+ const rec=x=>({'Source Outlet':x.src,'Barcode':x.bar,'Gender':x.gender,'Master Category':x.master,'Category':x.cat,'Style':x.style,'Color':x.color,'Size':x.size,'Season':x.season,'My Stock':x.my===null?0:x.my,'Their Stock':x.stock,'Request Qty':x.qty});
+ const sheet=list=>{const d=list.map(rec);d.push({'Source Outlet':'TOTAL','Request Qty':list.reduce((t,x)=>t+x.qty,0)});return XLSX.utils.json_to_sheet(d)};
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheet(r),'All Requirement');
+ const used=new Set(['All Requirement']);
+ bySrc(r).forEach(([k])=>{let n=String(k).replace(/[\[\]:*?\/\\]/g,' ').slice(0,28).trim()||'Outlet';let b=n,j=2;while(used.has(n))n=b.slice(0,25)+' '+j++;used.add(n);XLSX.utils.book_append_sheet(wb,sheet(r.filter(x=>x.src===k)),n)});
+ const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+ saveFile('Product_Requirement_'+today()+'.xlsx',out,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+function pdf(){
+ const r=sel_();if(!r.length){toast('No items selected');return}
+ if(!window.jspdf){toast('PDF maker did not load, refresh the page');return}
+ const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+ doc.setFontSize(12);doc.text(head(),148.5,10,{align:'center'});
+ doc.autoTable({startY:14,head:[HD],body:r.map(line),theme:'grid',styles:{fontSize:7.5,cellPadding:1.2,halign:'center'},headStyles:{fillColor:[233,238,245],textColor:0},margin:{left:8,right:8}});
+ let y=doc.lastAutoTable.finalY+7;const pcs=r.reduce((t,x)=>t+x.qty,0);
+ const put=(t,s)=>{if(y>200){doc.addPage();y=12}doc.setFontSize(s);doc.text(t,8,y,{maxWidth:280});y+=s*.5+2};
+ put(`Total requirement: ${pcs} pcs (${r.length} items)`,11);
+ const by=new Map();r.forEach(x=>{const k=x.cat||'Uncategorized';by.set(k,(by.get(k)||0)+x.qty)});
+ put('By category: '+[...by].map(([k,v])=>k+': '+v).join('   '),8.5);
+ put('By source outlet: '+bySrc(r).map(([k,o])=>k+': '+o[1]).join('   '),8.5);
+ saveFile('Product_Requirement_'+today()+'.pdf',doc.output('arraybuffer'),'application/pdf');
+}
+/* print: in the Claude viewer printing is blocked, so save a PDF to print instead */
+const sheetEl=document.createElement('div');sheetEl.id='sheet';document.body.appendChild(sheetEl);
+function doPrint(){
+ const r=sel_();if(!r.length){toast('No items selected');return}
+ if(window.claude){toast('Printing is blocked here, saving a PDF to print');pdf();return}
+ sheetEl.innerHTML=`<h2>${esc(head())}</h2><table><thead><tr>${HD.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>`+r.map((x,n)=>`<tr>${line(x,n).map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')+`</tbody></table>`+summary(r,false);
+ window.print();
+}
+$('xls').onclick=xls;$('pdf').onclick=pdf;$('pr').onclick=doPrint;
+
+setCount(count);
+F.forEach(f=>list(f.k));
+sms();
+}
+</script></body></html>
